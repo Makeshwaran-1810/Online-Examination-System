@@ -21,6 +21,7 @@
   <properties>
     <java.version>21</java.version>
     <javacv.version>1.5.10</javacv.version>
+    <jplag.version>6.2.0</jplag.version>
   </properties>
 
   <dependencies>
@@ -133,6 +134,33 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webflux</artifactId>
+    </dependency>
+
+    <!-- JPlag Plagiarism Detection Engine (JDK 21 compatible) -->
+    <dependency>
+      <groupId>de.jplag</groupId>
+      <artifactId>jplag</artifactId>
+      <version>${jplag.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>de.jplag</groupId>
+      <artifactId>java</artifactId>
+      <version>${jplag.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>de.jplag</groupId>
+      <artifactId>python-3</artifactId>
+      <version>${jplag.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>de.jplag</groupId>
+      <artifactId>cpp</artifactId>
+      <version>${jplag.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>de.jplag</groupId>
+      <artifactId>javascript</artifactId>
+      <version>${jplag.version}</version>
     </dependency>
 
     <!-- Testing -->

@@ -46,11 +46,18 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
-                response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType("application/json");
-                response.getWriter().write("{\"error\":\"Your session has expired. Please sign in again.\"}");
-            }))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\":\"Your session has expired. Please sign in again.\"}");
+                })
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\":\"You don't have permission to access this resource\"}");
+                })
+            )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/logout", "/api/auth/logout-all").authenticated()
                 .requestMatchers("/api/auth/**").permitAll()
@@ -72,6 +79,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/exams/pending-approval").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/students/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/analytics/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
+                .requestMatchers("/api/plagiarism/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/results/exam/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 // Head Admin only: user management, bulk upload, certificate issuance
                 .requestMatchers("/api/users/create", "/api/users/bulk-upload", "/api/users/*/edit-permission", "/api/users/*/status").hasAuthority("ROLE_SUPERADMIN")

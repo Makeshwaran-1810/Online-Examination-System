@@ -33,6 +33,7 @@ import MyCertificates from '../features/student-dashboard/MyCertificates/MyCerti
 import FacultyApprovalCenter from '../features/faculty-dashboard/FacultyApprovalCenter/FacultyApprovalCenter';
 import LiveMonitor from '../features/shared/LiveMonitor/LiveMonitor';
 import SkillGapAnalytics from '../features/shared/SkillGapAnalytics/SkillGapAnalytics';
+import PlagiarismAnalysis from '../features/shared/PlagiarismAnalysis/PlagiarismAnalysis';
 
 function StudentExamList() {
   const { state, dispatch } = useAuth();
@@ -267,6 +268,7 @@ function PageContent() {
     if (page === 'results') return <ResultPage />;
     if (page === 'analytics') return <Analytics />;
     if (page === 'skillgaps') return <SkillGapAnalytics />;
+    if (page === 'plagiarism') return <PlagiarismAnalysis />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;
   }
@@ -280,6 +282,7 @@ function PageContent() {
     if (page === 'students') return <StudentList />;
     if (page === 'analytics') return <Analytics />;
     if (page === 'skillgaps') return <SkillGapAnalytics />;
+    if (page === 'plagiarism') return <PlagiarismAnalysis />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;
   }

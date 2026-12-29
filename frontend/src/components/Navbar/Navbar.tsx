@@ -12,6 +12,7 @@ const PAGE_TITLES: Record<string, string> = {
   results: 'Results',
   analytics: 'Analytics',
   skillgaps: 'Skill gap analytics',
+  plagiarism: 'Plagiarism detection',
   students: 'Students',
   faculty: 'Faculty',
   certificates: 'Certificates',

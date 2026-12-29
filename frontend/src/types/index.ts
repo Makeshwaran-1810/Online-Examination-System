@@ -460,6 +460,106 @@ export interface StudentSkillSummary {
   weakestAccuracyPct: number | null;
 }
 
+// ── Plagiarism detection (Phase 2 — JPlag) ──────────────────────────────────
+
+export type PlagiarismRunStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+export type PlagiarismSeverity = 'LOW' | 'MODERATE' | 'HIGH';
+export type PlagiarismReviewStatus =
+  | 'UNREVIEWED'
+  | 'CONFIRMED_PLAGIARISM'
+  | 'FALSE_POSITIVE'
+  | 'NEEDS_DISCUSSION';
+
+export type PlagiarismReviewDecision = Exclude<PlagiarismReviewStatus, 'UNREVIEWED'>;
+
+export interface PlagiarismTriggerRequest {
+  questionId?: number | null;
+  minTokenMatch?: number;
+  thresholdHigh?: number;
+  thresholdModerate?: number;
+}
+
+export interface PlagiarismRunSummary {
+  id: number;
+  examId: number;
+  examTitle: string | null;
+  questionId: number | null;
+  questionTitle: string | null;
+  triggeredById: number | null;
+  triggeredByName: string | null;
+  status: PlagiarismRunStatus;
+  minTokenMatch: number;
+  thresholdHigh: number;
+  thresholdModerate: number;
+  totalSubmissionsAnalyzed: number;
+  totalPairsCompared: number;
+  flaggedPairsCount: number;
+  skippedSummaryJson: string | null;
+  errorMessage: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string | null;
+}
+
+export interface PlagiarismComparisonRow {
+  id: number;
+  runId: number;
+  questionId: number;
+  questionTitle: string | null;
+  language: string;
+  submissionAId: number;
+  submissionBId: number;
+  studentAId: number;
+  studentAName: string | null;
+  studentBId: number;
+  studentBName: string | null;
+  avgSimilarity: number;
+  maxSimilarity: number;
+  minSimilarity: number;
+  severity: PlagiarismSeverity;
+  matchedTokens: number;
+  reviewStatus: PlagiarismReviewStatus;
+  reviewNote: string | null;
+  reviewedById: number | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+}
+
+export interface PlagiarismComparisonDetail extends PlagiarismComparisonRow {
+  examId: number;
+  examTitle: string | null;
+  sourceCodeA: string | null;
+  sourceCodeB: string | null;
+  submittedAtA: string | null;
+  submittedAtB: string | null;
+  scoreObtainedA: number | null;
+  scoreObtainedB: number | null;
+  statusA: string | null;
+  statusB: string | null;
+  matchesJson: string | null;
+}
+
+export interface PlagiarismMatchRange {
+  startLineA: number;
+  endLineA: number;
+  startLineB: number;
+  endLineB: number;
+  tokenLength: number;
+}
+
+export interface PlagiarismComparisonFilters {
+  questionId?: number | null;
+  language?: string;
+  minSimilarity?: number | null;
+  severity?: PlagiarismSeverity | '';
+  reviewStatus?: PlagiarismReviewStatus | '';
+}
+
+export interface PlagiarismReviewRequest {
+  reviewStatus: PlagiarismReviewDecision;
+  reviewNote?: string | null;
+}
+
 // ── Generic API result shape ────────────────────────────────────────────────
 
 /** Every service function that can fail returns this shape rather than throwing. */
