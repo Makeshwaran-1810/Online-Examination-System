@@ -560,6 +560,166 @@ export interface PlagiarismReviewRequest {
   reviewNote?: string | null;
 }
 
+// ── Performance Report (Phase 3 — deterministic rule-based analytics) ───────
+
+export type PerformanceTrendDirection = 'IMPROVING' | 'STABLE' | 'DECLINING' | 'INSUFFICIENT_DATA';
+export type RecommendationPriority = 'HIGH' | 'MEDIUM' | 'LOW';
+export type RecommendationCategory = 'TOPIC' | 'CODING' | 'LANGUAGE' | 'DIFFICULTY' | 'TREND' | 'GENERAL';
+
+export interface PerformanceSummary {
+  examsAnalyzed: number;
+  examsPassed: number;
+  passRatePct: number | null;
+  overallEarnedMarks: number;
+  overallMaxMarks: number;
+  overallPct: number | null;
+  mcqEarnedMarks: number;
+  mcqMaxMarks: number;
+  mcqPct: number | null;
+  codingEarnedMarks: number;
+  codingMaxMarks: number;
+  codingPct: number | null;
+  sqlEarnedMarks: number;
+  sqlMaxMarks: number;
+  sqlPct: number | null;
+  webEarnedMarks: number;
+  webMaxMarks: number;
+  webPct: number | null;
+  bestExamTitle: string | null;
+  bestExamPct: number | null;
+  lowestExamTitle: string | null;
+  lowestExamPct: number | null;
+  trendDirection: PerformanceTrendDirection;
+  trendDeltaPct: number | null;
+}
+
+export interface ExamHistoryItem {
+  resultId: number;
+  examId: number | null;
+  examTitle: string | null;
+  mode: string | null;
+  submittedAt: string | null;
+  totalScore: number;
+  maxScore: number;
+  percentage: number;
+  grade: string | null;
+  passed: boolean;
+  mcqScore: number;
+  codingScore: number;
+  sqlScore: number;
+  webScore: number;
+  timeUsedSeconds: number;
+  submitReason: string | null;
+}
+
+export interface LanguagePerformance {
+  language: string;
+  submissions: number;
+  acceptedCount: number;
+  partialCount: number;
+  failedCount: number;
+  submittedOnlyCount: number;
+  acceptanceRatePct: number | null;
+  testCasePassRatePct: number | null;
+  avgScoreObtained: number | null;
+}
+
+export interface DifficultyPerformance {
+  difficulty: string;
+  submissions: number;
+  acceptedCount: number;
+  partialCount: number;
+  failedCount: number;
+  submittedOnlyCount: number;
+  acceptanceRatePct: number | null;
+  testCasePassRatePct: number | null;
+}
+
+export interface CodingPerformanceSummary {
+  totalSubmissions: number;
+  acceptedCount: number;
+  partialCount: number;
+  failedCount: number;
+  submittedOnlyCount: number;
+  acceptanceRatePct: number | null;
+  submissionsWithTestCounts: number;
+  totalTestsPassed: number;
+  totalTestsCount: number;
+  testCasePassRatePct: number | null;
+  byLanguage: LanguagePerformance[];
+  byDifficulty: DifficultyPerformance[];
+}
+
+export interface PerformanceRecommendation {
+  priority: RecommendationPriority;
+  category: RecommendationCategory;
+  target: string;
+  title: string;
+  evidence: string;
+  action: string;
+  source: string;
+}
+
+export interface DataQuality {
+  examsAnalyzed: number;
+  hiddenResultsExcluded: number;
+  unscorableQuestionsSkipped: number;
+  duplicateResultsIgnored: number;
+  trendAvailable: boolean;
+  codingDataAvailable: boolean;
+  testCaseDataAvailable: boolean;
+  notes: string[];
+}
+
+export interface StudentReport {
+  studentId: number;
+  studentName: string | null;
+  scope: string;
+  generatedAt: string | null;
+  summary: PerformanceSummary;
+  examHistory: ExamHistoryItem[];
+  skillBreakdown: StudentSkillReport | null;
+  codingPerformance: CodingPerformanceSummary;
+  recommendations: PerformanceRecommendation[];
+  dataQuality: DataQuality;
+}
+
+export interface ExamReport {
+  examId: number;
+  examTitle: string | null;
+  generatedAt: string | null;
+  studentsAnalyzed: number;
+  studentsPassed: number;
+  passRatePct: number | null;
+  classAveragePct: number | null;
+  highestPct: number | null;
+  lowestPct: number | null;
+  mcqSectionPct: number | null;
+  codingSectionPct: number | null;
+  sqlSectionPct: number | null;
+  webSectionPct: number | null;
+  skillBreakdown: ExamSkillReport | null;
+  codingPerformance: CodingPerformanceSummary;
+  recommendations: PerformanceRecommendation[];
+  dataQuality: DataQuality;
+}
+
+export interface StudentSummaryRow {
+  studentId: number;
+  studentName: string | null;
+  totalScore: number;
+  maxScore: number;
+  overallPct: number | null;
+  grade: string | null;
+  passed: boolean;
+  codingSubmissions: number;
+  codingAccepted: number;
+  codingAcceptanceRatePct: number | null;
+  weakestTopic: string | null;
+  weakestAccuracyPct: number | null;
+  skillLevel: SkillLevel | null;
+}
+
 // ── Generic API result shape ────────────────────────────────────────────────
 
 /** Every service function that can fail returns this shape rather than throwing. */

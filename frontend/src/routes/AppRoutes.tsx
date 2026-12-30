@@ -34,6 +34,8 @@ import FacultyApprovalCenter from '../features/faculty-dashboard/FacultyApproval
 import LiveMonitor from '../features/shared/LiveMonitor/LiveMonitor';
 import SkillGapAnalytics from '../features/shared/SkillGapAnalytics/SkillGapAnalytics';
 import PlagiarismAnalysis from '../features/shared/PlagiarismAnalysis/PlagiarismAnalysis';
+import PerformanceReport from '../features/student-dashboard/PerformanceReport/PerformanceReport';
+import FacultyPerformanceReports from '../features/shared/PerformanceReport/FacultyPerformanceReports';
 
 function StudentExamList() {
   const { state, dispatch } = useAuth();
@@ -268,6 +270,7 @@ function PageContent() {
     if (page === 'results') return <ResultPage />;
     if (page === 'analytics') return <Analytics />;
     if (page === 'skillgaps') return <SkillGapAnalytics />;
+    if (page === 'performancereports') return <FacultyPerformanceReports />;
     if (page === 'plagiarism') return <PlagiarismAnalysis />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;
@@ -282,6 +285,7 @@ function PageContent() {
     if (page === 'students') return <StudentList />;
     if (page === 'analytics') return <Analytics />;
     if (page === 'skillgaps') return <SkillGapAnalytics />;
+    if (page === 'performancereports') return <FacultyPerformanceReports />;
     if (page === 'plagiarism') return <PlagiarismAnalysis />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;
@@ -292,6 +296,7 @@ function PageContent() {
   if (page === 'myresults') return <MyResults />;
   if (page === 'mycertificates') return <MyCertificates />;
   if (page === 'examanalysis') return <ExamAnalysis />;
+  if (page === 'performancereport') return <PerformanceReport />;
   if (page === 'profile') return <Profile />;
   if (page === 'chpw') return <ChangePw />;
 

@@ -37,7 +37,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const superAdminNav: NavSection[] = [
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'examapprovals', ico: 'ti-clipboard-check', lbl: 'Exam approvals', badge: pendingApprovals > 0 ? pendingApprovals : null }, { id: 'exammanagement', ico: 'ti-clipboard-list', lbl: 'Exam management' }] },
     { sec: 'People', items: [{ id: 'faculty', ico: 'ti-user-star', lbl: 'Faculty' }, { id: 'students', ico: 'ti-users', lbl: 'Students' }] },
-    { sec: 'Assessments', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question bank' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }, { id: 'certificates', ico: 'ti-certificate', lbl: 'Certificates' }] },
+    { sec: 'Assessments', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question bank' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'performancereports', ico: 'ti-report-analytics', lbl: 'Performance Reports' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }, { id: 'certificates', ico: 'ti-certificate', lbl: 'Certificates' }] },
     { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live monitor', liveBadge: liveCount > 0 }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My profile' }] },
   ];
@@ -45,7 +45,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }] },
     { sec: 'Assessments', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question bank' }, { id: 'exams', ico: 'ti-clipboard-list', lbl: 'Exam config' }, { id: 'peerapprovals', ico: 'ti-clipboard-check', lbl: 'Approval center', badge: facultyDraftCount || null }] },
     { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live monitor', liveBadge: liveCount > 0 }] },
-    { sec: 'Academic', items: [{ id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }] },
+    { sec: 'Academic', items: [{ id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'performancereports', ico: 'ti-report-analytics', lbl: 'Performance Reports' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My profile' }] },
   ];
   const studentNav: NavSection[] = [
@@ -54,6 +54,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         { id: 'exam', ico: 'ti-pencil', lbl: 'Take exam', liveBadge: liveCount > 0 },
         { id: 'myresults', ico: 'ti-chart-bar', lbl: 'My results', badge: examHistory.length > 0 ? examHistory.length : null },
         { id: 'examanalysis', ico: 'ti-chart-line', lbl: 'Performance analysis', badge: null },
+        { id: 'performancereport', ico: 'ti-report-analytics', lbl: 'Performance Report', badge: null },
         { id: 'mycertificates', ico: 'ti-certificate', lbl: 'Certificates', badge: examHistory.filter(h => h.certificateIssued).length > 0 ? examHistory.filter(h => h.certificateIssued).length : null },
       ] },
     { sec: 'Account', items: [{ id: 'chpw', ico: 'ti-lock', lbl: 'Change password' }] },

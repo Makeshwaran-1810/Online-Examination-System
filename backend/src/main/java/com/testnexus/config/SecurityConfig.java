@@ -80,6 +80,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/students/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/analytics/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/plagiarism/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/performance-reports/my").hasAuthority("ROLE_STUDENT")
+                .requestMatchers(HttpMethod.GET, "/api/performance-reports/student/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/performance-reports/exam/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
+                .requestMatchers("/api/performance-reports/**").denyAll()
                 .requestMatchers("/api/results/exam/**").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 // Head Admin only: user management, bulk upload, certificate issuance
                 .requestMatchers("/api/users/create", "/api/users/bulk-upload", "/api/users/*/edit-permission", "/api/users/*/status").hasAuthority("ROLE_SUPERADMIN")
