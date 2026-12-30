@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { checkAccess, getErrorMessage } from '../utils/helpers';
 import { Badge } from '../components/Badge/Badge';
 import { startExamAttempt } from '../services/examService';
+import {
+  clearActiveAdaptiveSessionRef,
+  loadActiveAdaptiveSessionRef,
+  saveActiveAdaptiveSessionRef,
+  startAdaptiveExam,
+} from '../services/adaptiveService';
 import { fetchMyResults } from '../services/resultService';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -36,6 +42,8 @@ import SkillGapAnalytics from '../features/shared/SkillGapAnalytics/SkillGapAnal
 import PlagiarismAnalysis from '../features/shared/PlagiarismAnalysis/PlagiarismAnalysis';
 import PerformanceReport from '../features/student-dashboard/PerformanceReport/PerformanceReport';
 import FacultyPerformanceReports from '../features/shared/PerformanceReport/FacultyPerformanceReports';
+import AdaptiveExamPage from '../features/student-dashboard/AdaptiveExamPage/AdaptiveExamPage';
+import AdaptiveMonitoring from '../features/shared/AdaptiveMonitoring/AdaptiveMonitoring';
 
 function StudentExamList() {
   const { state, dispatch } = useAuth();
@@ -88,6 +96,23 @@ function StudentExamList() {
   const handleStart = async (exam: Exam) => {
     setStartingId(exam.id);
     try {
+      if (exam.adaptiveEnabled) {
+        const adaptiveState = await startAdaptiveExam(exam.id);
+        if (adaptiveState.session.status === 'IN_PROGRESS') {
+          saveActiveAdaptiveSessionRef(adaptiveState.session.sessionId, exam.id);
+        } else {
+          clearActiveAdaptiveSessionRef();
+        }
+        dispatch({
+          type: 'SET',
+          payload: {
+            screen: 'adaptive-exam',
+            activeAdaptiveSessionId: adaptiveState.session.sessionId,
+            activeAdaptiveState: adaptiveState,
+          },
+        });
+        return;
+      }
       const { exam: startedExam, remainingSeconds, lateJoin } = await startExamAttempt(exam.id);
       let restoredCodeState: Record<string, CodeStateEntry> = {};
       let restoredWebCode: Record<string, WebCodeEntry> = {};
@@ -201,10 +226,13 @@ function StudentExamList() {
             </div>
             <div className="flex gap-1.5 flex-wrap mb-2.5">
               <Badge cls="b-purple">{e.mode.toUpperCase()}</Badge>
-              {(e.mcqQ || []).length > 0 && <Badge cls="b-blue">{e.mcqQ.length} MCQ</Badge>}
-              {(e.codingP || []).length > 0 && <Badge cls="b-green">{e.codingP.length} Coding</Badge>}
-              {(e.sqlP || []).length > 0 && <Badge cls="b-yellow">{e.sqlP.length} SQL</Badge>}
-              {(e.webP || []).length > 0 && <Badge cls="b-purple">{e.webP.length} Web Dev</Badge>}
+              {e.adaptiveEnabled && <Badge cls="b-purple">Adaptive</Badge>}
+              {e.adaptiveEnabled
+                ? e.adaptiveTargetCount != null && <Badge cls="b-blue">{e.adaptiveTargetCount} Adaptive MCQ</Badge>
+                : (e.mcqQ || []).length > 0 && <Badge cls="b-blue">{e.mcqQ.length} MCQ</Badge>}
+              {!e.adaptiveEnabled && (e.codingP || []).length > 0 && <Badge cls="b-green">{e.codingP.length} Coding</Badge>}
+              {!e.adaptiveEnabled && (e.sqlP || []).length > 0 && <Badge cls="b-yellow">{e.sqlP.length} SQL</Badge>}
+              {!e.adaptiveEnabled && (e.webP || []).length > 0 && <Badge cls="b-purple">{e.webP.length} Web Dev</Badge>}
               {e.isFinalExam && <Badge cls="b-red">Final Exam</Badge>}
               {!e.showResult && <Badge cls="b-red">Results Hidden</Badge>}
             </div>
@@ -271,6 +299,7 @@ function PageContent() {
     if (page === 'analytics') return <Analytics />;
     if (page === 'skillgaps') return <SkillGapAnalytics />;
     if (page === 'performancereports') return <FacultyPerformanceReports />;
+    if (page === 'adaptive') return <AdaptiveMonitoring />;
     if (page === 'plagiarism') return <PlagiarismAnalysis />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;
@@ -286,6 +315,7 @@ function PageContent() {
     if (page === 'analytics') return <Analytics />;
     if (page === 'skillgaps') return <SkillGapAnalytics />;
     if (page === 'performancereports') return <FacultyPerformanceReports />;
+    if (page === 'adaptive') return <AdaptiveMonitoring />;
     if (page === 'plagiarism') return <PlagiarismAnalysis />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;
@@ -304,13 +334,37 @@ function PageContent() {
 }
 
 export default function AppRoutes() {
-  const { state } = useAuth();
-  const { screen } = state;
+  const { state, dispatch } = useAuth();
+  const { screen, role } = state;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Refresh-safe recovery: if a logged-in student reloads mid adaptive exam, restore via GET (never /start).
+  useEffect(() => {
+    if (screen === 'app' && role === 'student') {
+      const saved = loadActiveAdaptiveSessionRef();
+      if (saved) {
+        dispatch({
+          type: 'SET',
+          payload: {
+            screen: 'adaptive-exam',
+            activeAdaptiveSessionId: saved.sessionId,
+            activeAdaptiveState: null,
+          },
+        });
+      }
+    }
+  }, [screen, role, dispatch]);
 
   if (screen === 'auth') return <Login />;
 
   if (screen === 'exam') return <ExamPage />;
+
+  if (screen === 'adaptive-exam') {
+    if (role !== 'student') {
+      return <div className="text-center p-15 text-muted">Access denied.</div>;
+    }
+    return <AdaptiveExamPage />;
+  }
 
   return (
     <div className="flex h-screen w-full overflow-hidden">

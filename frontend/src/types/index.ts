@@ -106,6 +106,7 @@ export interface ExamFormState {
   title: string; mode: ExamMode; duration: number; date: string; startTime: string; endTime: string;
   instructions: string; showResult: boolean; isFinalExam: boolean; webcamEnabled: boolean; maxTabSwitches: number;
   randomizeQ: boolean; randomizeOpts: boolean;
+  adaptiveEnabled?: boolean; adaptiveTargetCount?: number | null; adaptiveConfigJson?: string | null;
   negativeMarking?: boolean; negativeMarkPercent?: number; passingMarks?: number;
   scheduledAt?: string;
   mcqIds: number[]; codingIds: number[]; sqlIds: number[]; webIds: number[];
@@ -131,6 +132,9 @@ export interface Exam {
   randomizeOpts: boolean;
   randomizeMcqCount?: number;
   randomizeCodingCount?: number;
+  adaptiveEnabled?: boolean;
+  adaptiveTargetCount?: number | null;
+  adaptiveConfigJson?: string | null;
   negativeMarking?: boolean;
   negativeMarkPercent?: number;
   passingMarks?: number;
@@ -718,6 +722,174 @@ export interface StudentSummaryRow {
   weakestTopic: string | null;
   weakestAccuracyPct: number | null;
   skillLevel: SkillLevel | null;
+}
+
+// ── Phase 4: Hybrid Adaptive Assessment Engine DTOs ─────────────────────────
+
+export type AdaptiveSessionStatus = 'IN_PROGRESS' | 'COMPLETED' | 'AUTO_SUBMITTED' | 'TIME_EXPIRED' | 'LOCKED';
+export type AdaptiveModelType = 'IRT_ONLINE' | 'LOGISTIC_REGRESSION';
+export type AdaptiveReadinessStatus = 'READY' | 'NOT_READY';
+
+export interface AdaptiveConfigPayload {
+  adaptiveEnabled: boolean;
+  targetCount?: number | null;
+  maxDifficultyStep?: number;
+  targetSuccessProbMin?: number;
+  targetSuccessProbMax?: number;
+  enforceTopicBalance?: boolean;
+}
+
+export interface AdaptiveAnswerRequest {
+  questionId: number;
+  selectedOptionIndex: number;
+}
+
+/** Student-safe session progress view (no theta, SE, modelType, or rule metadata). */
+export interface AdaptiveStudentSessionView {
+  sessionId: number;
+  examId: number;
+  examTitle: string;
+  status: AdaptiveSessionStatus;
+  questionsServed: number;
+  targetCount: number;
+  startedAt: string | null;
+  completedAt: string | null;
+  remainingSeconds: number | null;
+}
+
+/** Student-safe current MCQ view (no correctIndex, difficulty, itemB, or probability). */
+export interface AdaptiveStudentQuestionView {
+  id: number;
+  type: 'MCQ';
+  topic: string | null;
+  marks: number;
+  questionText: string;
+  options: string[];
+}
+
+export interface AdaptiveStudentResponseReceipt {
+  responseId: number;
+  sequenceNumber: number;
+  questionId: number;
+  selectedOptionIndex: number | null;
+  answeredAt: string | null;
+  questionsServed: number;
+  targetCount: number;
+  sessionCompleted: boolean;
+}
+
+export interface AdaptiveStudentStateResponse {
+  session: AdaptiveStudentSessionView;
+  currentQuestion: AdaptiveStudentQuestionView | null;
+  lastReceipt: AdaptiveStudentResponseReceipt | null;
+  completionReason: string | null;
+  resultId: number | null;
+  showResult: boolean;
+  officialTotalScore: number | null;
+  officialMaxScore: number | null;
+  officialPercentage: number | null;
+  officialGrade: string | null;
+  officialPassed: boolean | null;
+}
+
+/** Staff-only session summary including ability estimate metadata. */
+export interface AdaptiveStaffSessionSummary {
+  id: number;
+  examId: number;
+  examTitle: string;
+  attemptId: number | null;
+  studentId: number;
+  studentName: string;
+  status: AdaptiveSessionStatus;
+  currentQuestionId: number | null;
+  currentTheta: number;
+  currentThetaSe: number;
+  topicThetaJson: string | null;
+  modelType: AdaptiveModelType;
+  questionsServed: number;
+  targetCount: number;
+  startedAt: string | null;
+  completedAt: string | null;
+}
+
+/** Staff-only per-question adaptive decision trace. */
+export interface AdaptiveStaffResponseDetail {
+  id: number;
+  sessionId: number;
+  questionId: number;
+  sequenceNumber: number;
+  selectedOptionIndex: number | null;
+  correct: boolean | null;
+  scoreRatio: number | null;
+  marksEarned: number | null;
+  maxMarks: number;
+  responseTimeSeconds: number | null;
+  thetaBefore: number;
+  thetaAfter: number | null;
+  predictedPCorrect: number | null;
+  itemDifficulty: string | null;
+  itemB: number | null;
+  topic: string | null;
+  selectionReason: string | null;
+  servedAt: string | null;
+  answeredAt: string | null;
+}
+
+export interface AdaptiveStaffSessionDetailResponse {
+  session: AdaptiveStaffSessionSummary;
+  responses: AdaptiveStaffResponseDetail[];
+}
+
+export interface AdaptiveModelSnapshotMetadata {
+  id: number;
+  modelType: AdaptiveModelType;
+  version: number;
+  featureSchemaVersion: string;
+  trainingRows: number;
+  distinctStudents: number;
+  distinctQuestions: number;
+  valLogLoss: number | null;
+  valBrier: number | null;
+  valAuc: number | null;
+  active: boolean;
+  trainedAt: string | null;
+  trainedById: number | null;
+  trainedByName: string | null;
+}
+
+export interface AdaptiveModelReadinessResponse {
+  totalResponses: number;
+  distinctStudents: number;
+  distinctQuestions: number;
+  minResponsesRequired: number;
+  minStudentsRequired: number;
+  minQuestionsRequired: number;
+  readyForSupervisedTraining: boolean;
+  activeModelType: AdaptiveModelType;
+  activeSnapshot: AdaptiveModelSnapshotMetadata | null;
+}
+
+export interface AdaptiveValidationMetrics {
+  logLoss: number;
+  brierScore: number;
+  auc: number | null;
+  baselineLogLoss: number;
+  baselineBrier: number;
+  baselineAuc: number | null;
+  trainRows: number;
+  valRows: number;
+  trainStudents: number;
+  valStudents: number;
+}
+
+export interface AdaptiveModelTrainingResponse {
+  trained: boolean;
+  activated: boolean;
+  readinessStatus: AdaptiveReadinessStatus;
+  readiness: AdaptiveModelReadinessResponse;
+  metrics: AdaptiveValidationMetrics | null;
+  snapshot: AdaptiveModelSnapshotMetadata | null;
+  message: string;
 }
 
 // ── Generic API result shape ────────────────────────────────────────────────

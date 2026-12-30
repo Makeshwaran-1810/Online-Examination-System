@@ -24,6 +24,7 @@ import type {
   WebDevQuestion,
   ApiResult,
   ExamFormState,
+  AdaptiveConfigPayload,
 } from '../../../types';
 import type { Action } from '../../../store/reducer';
 
@@ -65,6 +66,9 @@ export default function ExamConfig() {
     maxTabSwitches: 5,
     randomizeQ: false,
     randomizeOpts: false,
+    adaptiveEnabled: false,
+    adaptiveTargetCount: null,
+    adaptiveConfigJson: null,
     negativeMarking: false,
     negativeMarkPercent: 0,
     passingMarks: 0,
@@ -110,6 +114,9 @@ export default function ExamConfig() {
           maxTabSwitches: e.maxTabSwitches ?? 5,
           randomizeQ: !!e.randomizeQ,
           randomizeOpts: !!e.randomizeOpts,
+          adaptiveEnabled: !!e.adaptiveEnabled,
+          adaptiveTargetCount: e.adaptiveTargetCount ?? null,
+          adaptiveConfigJson: e.adaptiveConfigJson ?? null,
           negativeMarking: e.negativeMarking,
           negativeMarkPercent: e.negativeMarkPercent,
           passingMarks: e.passingMarks,
@@ -135,6 +142,9 @@ export default function ExamConfig() {
       maxTabSwitches: f.maxTabSwitches || 5,
       randomizeQ: !!f.randomizeQ,
       randomizeOpts: !!f.randomizeOpts,
+      adaptiveEnabled: !!f.adaptiveEnabled,
+      adaptiveTargetCount: f.adaptiveEnabled ? (f.adaptiveTargetCount ?? null) : null,
+      adaptiveConfigJson: f.adaptiveEnabled ? (f.adaptiveConfigJson ?? null) : null,
       negativeMarking: !!f.negativeMarking,
       negativeMarkPercent: f.negativeMarkPercent ?? 0,
       passingMarks: f.passingMarks ?? 0,
@@ -245,6 +255,34 @@ export default function ExamConfig() {
         return;
       }
     }
+    if (examForm.adaptiveEnabled) {
+      if (examForm.mode !== 'mcq') {
+        setFormErr('Adaptive mode currently supports MCQ Only exams.');
+        return;
+      }
+      const selectedMcqs = mcqQ.filter(q => (examForm.mcqIds || []).includes(q.id));
+      if (selectedMcqs.length === 0) {
+        setFormErr('Please select at least one MCQ question for adaptive mode.');
+        return;
+      }
+      const markValues = new Set(selectedMcqs.map(q => q.marks));
+      if (markValues.size > 1 || selectedMcqs.some(q => q.marks <= 0)) {
+        setFormErr('All MCQ questions in an adaptive exam must share the same positive marks value.');
+        return;
+      }
+      const target = examForm.adaptiveTargetCount ?? selectedMcqs.length;
+      if (target < 1 || target > selectedMcqs.length) {
+        setFormErr(`Adaptive target question count must be between 1 and ${selectedMcqs.length}.`);
+        return;
+      }
+      const cfg = parseAdaptiveConfig(examForm.adaptiveConfigJson);
+      if (cfg.targetSuccessProbMin !== undefined && cfg.targetSuccessProbMax !== undefined) {
+        if (cfg.targetSuccessProbMin <= 0 || cfg.targetSuccessProbMax >= 1 || cfg.targetSuccessProbMin > cfg.targetSuccessProbMax) {
+          setFormErr('Target probability minimum must be > 0, maximum < 1, and min must not exceed max.');
+          return;
+        }
+      }
+    }
     setSaving(true);
     const exam = buildExamObj(examForm);
     const res = editExamId ? await updateExam(editExamId, exam) : await createExam(exam);
@@ -297,6 +335,49 @@ export default function ExamConfig() {
   const setForm = (patch: Partial<ExamFormState>) =>
     dispatch({ type: 'SET', payload: { examForm: { ...examForm!, ...patch } } });
 
+  const parseAdaptiveConfig = (json?: string | null): AdaptiveConfigPayload => {
+    const defaults: AdaptiveConfigPayload = {
+      adaptiveEnabled: true,
+      targetCount: null,
+      maxDifficultyStep: 1,
+      targetSuccessProbMin: 0.55,
+      targetSuccessProbMax: 0.7,
+      enforceTopicBalance: true,
+    };
+    if (!json) return defaults;
+    try {
+      const parsed = JSON.parse(json) as Partial<AdaptiveConfigPayload>;
+      return { ...defaults, ...parsed, adaptiveEnabled: true };
+    } catch {
+      return defaults;
+    }
+  };
+
+  const updateAdaptiveConfig = (patch: Partial<AdaptiveConfigPayload>) => {
+    if (!examForm) return;
+    const next = { ...parseAdaptiveConfig(examForm.adaptiveConfigJson), ...patch, adaptiveEnabled: true };
+    setForm({ adaptiveConfigJson: JSON.stringify(next) });
+  };
+
+  const selectedAdaptiveMcqs = examForm ? mcqQ.filter(q => (examForm.mcqIds || []).includes(q.id)) : [];
+  const adaptiveMarkSet = new Set(selectedAdaptiveMcqs.map(q => q.marks));
+  const adaptiveHasMixedMarks = selectedAdaptiveMcqs.length > 0 && (adaptiveMarkSet.size > 1 || selectedAdaptiveMcqs.some(q => q.marks <= 0));
+  const adaptiveDiffCounts = selectedAdaptiveMcqs.reduce(
+    (acc, q) => {
+      const d = (q.diff || 'Medium').toLowerCase();
+      if (d === 'easy') acc.easy += 1;
+      else if (d === 'hard') acc.hard += 1;
+      else acc.medium += 1;
+      return acc;
+    },
+    { easy: 0, medium: 0, hard: 0 },
+  );
+  const adaptiveDistinctDiffs = [adaptiveDiffCounts.easy, adaptiveDiffCounts.medium, adaptiveDiffCounts.hard].filter(n => n > 0).length;
+  const adaptiveTopics = new Set(selectedAdaptiveMcqs.map(q => (q.subj || 'General').trim().toLowerCase()));
+  const adaptiveCfg = parseAdaptiveConfig(examForm?.adaptiveConfigJson);
+  const adaptiveMissingBridge =
+    adaptiveDiffCounts.easy > 0 && adaptiveDiffCounts.hard > 0 && adaptiveDiffCounts.medium === 0 && (adaptiveCfg.maxDifficultyStep ?? 1) === 1;
+
   return (
     <div>
       <Card>
@@ -341,6 +422,7 @@ export default function ExamConfig() {
                         <span className="inline-flex items-center gap-1.5 flex-wrap">
                           {e.title}
                           {e.isFinalExam && <Badge cls="b-red">Final</Badge>}
+                          {e.adaptiveEnabled && <Badge cls="b-purple">Adaptive</Badge>}
                         </span>
                       </td>
                       <td className="px-3.5 py-2.5 text-[13px] border-t border-line">
@@ -775,6 +857,142 @@ export default function ExamConfig() {
                 </span>
               </label>
             </div>
+          </div>
+
+          <div
+            className={`rounded-lg px-3.5 py-3 mb-3.5 border ${
+              examForm.adaptiveEnabled
+                ? 'bg-primary-light border-[rgba(112,31,59,0.28)]'
+                : 'bg-surface-2 border-line'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="font-semibold text-xs text-secondary flex items-center gap-1.5">
+                <i className="ti ti-adjustments-horizontal text-sm text-primary" aria-hidden="true" />
+                Adaptive Assessment (MCQ Only)
+              </div>
+              {examForm.adaptiveEnabled && <Badge cls="b-purple">Enabled</Badge>}
+            </div>
+
+            <label className="flex items-start gap-2 cursor-pointer text-[12.5px] text-foreground">
+              <input
+                type="checkbox"
+                checked={!!examForm.adaptiveEnabled}
+                onChange={e => {
+                  const enabled = e.target.checked;
+                  setForm({
+                    adaptiveEnabled: enabled,
+                    adaptiveTargetCount: enabled ? (examForm.adaptiveTargetCount ?? (examForm.mcqIds.length || null)) : null,
+                    adaptiveConfigJson: enabled
+                      ? (examForm.adaptiveConfigJson || JSON.stringify(parseAdaptiveConfig(null)))
+                      : null,
+                  });
+                }}
+                className="w-auto mt-0.5 accent-primary"
+              />
+              <span>
+                <strong>Enable adaptive question selection</strong>
+                <br />
+                <span className="text-[11px] text-muted">
+                  Serves one MCQ at a time using 1PL IRT ability estimation and rule-based difficulty/topic safeguards. Standard exams remain unchanged when disabled.
+                </span>
+              </span>
+            </label>
+
+            {examForm.adaptiveEnabled && (
+              <div className="mt-3 pt-3 border-t border-[rgba(112,31,59,0.16)] flex flex-col gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Target Question Count" className="mb-0">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, selectedAdaptiveMcqs.length)}
+                      value={examForm.adaptiveTargetCount ?? ''}
+                      placeholder={String(selectedAdaptiveMcqs.length || 1)}
+                      onChange={e => {
+                        const raw = e.target.value;
+                        setForm({ adaptiveTargetCount: raw ? Math.max(1, parseInt(raw, 10) || 1) : null });
+                      }}
+                      className="bg-surface"
+                    />
+                  </Field>
+                  <Field label="Max Difficulty Step" className="mb-0">
+                    <select
+                      value={adaptiveCfg.maxDifficultyStep ?? 1}
+                      onChange={e => updateAdaptiveConfig({ maxDifficultyStep: Number(e.target.value) })}
+                      className="w-full px-3 py-2 rounded-lg border border-line-strong bg-surface text-[13px] text-foreground"
+                    >
+                      <option value={1}>1 tier (Recommended — strict ±1)</option>
+                      <option value={2}>2 tiers (Allow Easy ↔ Hard)</option>
+                    </select>
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Target Min Success Prob" className="mb-0">
+                    <Input
+                      type="number"
+                      step={0.05}
+                      min={0.1}
+                      max={0.9}
+                      value={adaptiveCfg.targetSuccessProbMin ?? 0.55}
+                      onChange={e => updateAdaptiveConfig({ targetSuccessProbMin: parseFloat(e.target.value) || 0.55 })}
+                      className="bg-surface"
+                    />
+                  </Field>
+                  <Field label="Target Max Success Prob" className="mb-0">
+                    <Input
+                      type="number"
+                      step={0.05}
+                      min={0.1}
+                      max={0.9}
+                      value={adaptiveCfg.targetSuccessProbMax ?? 0.7}
+                      onChange={e => updateAdaptiveConfig({ targetSuccessProbMax: parseFloat(e.target.value) || 0.7 })}
+                      className="bg-surface"
+                    />
+                  </Field>
+                </div>
+
+                <label className="flex items-center gap-2 cursor-pointer text-[12px] text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={adaptiveCfg.enforceTopicBalance !== false}
+                    onChange={e => updateAdaptiveConfig({ enforceTopicBalance: e.target.checked })}
+                    className="w-auto accent-primary"
+                  />
+                  Enforce balanced topic coverage across pool
+                </label>
+
+                <div className="bg-surface border border-line rounded-lg px-3 py-2 text-[11.5px] text-muted flex flex-wrap gap-x-4 gap-y-1">
+                  <span>Pool: <strong className="text-foreground">{selectedAdaptiveMcqs.length} MCQ</strong></span>
+                  <span>Topics: <strong className="text-foreground">{adaptiveTopics.size}</strong></span>
+                  <span>Easy: <strong className="text-foreground">{adaptiveDiffCounts.easy}</strong></span>
+                  <span>Medium: <strong className="text-foreground">{adaptiveDiffCounts.medium}</strong></span>
+                  <span>Hard: <strong className="text-foreground">{adaptiveDiffCounts.hard}</strong></span>
+                </div>
+
+                {examForm.mode !== 'mcq' && (
+                  <div className="text-[11.5px] text-danger bg-[rgba(185,28,28,0.06)] border border-[rgba(185,28,28,0.2)] rounded-md px-3 py-2">
+                    Adaptive mode currently supports <strong>MCQ Only</strong> exams. Switch Exam Mode to MCQ Only before saving.
+                  </div>
+                )}
+                {adaptiveHasMixedMarks && (
+                  <div className="text-[11.5px] text-danger bg-[rgba(185,28,28,0.06)] border border-[rgba(185,28,28,0.2)] rounded-md px-3 py-2">
+                    All selected MCQs must have the <strong>same positive marks</strong> for fair adaptive scoring.
+                  </div>
+                )}
+                {selectedAdaptiveMcqs.length > 0 && adaptiveMissingBridge && (
+                  <div className="text-[11.5px] text-warning bg-[rgba(180,83,9,0.07)] border border-[rgba(180,83,9,0.25)] rounded-md px-3 py-2">
+                    Pool has Easy and Hard questions but no Medium bridge question. Under strict ±1 stepping, students may finish early with <code>POOL_EXHAUSTED</code>.
+                  </div>
+                )}
+                {selectedAdaptiveMcqs.length > 0 && adaptiveDistinctDiffs < 2 && (
+                  <div className="text-[11.5px] text-warning bg-[rgba(180,83,9,0.07)] border border-[rgba(180,83,9,0.25)] rounded-md px-3 py-2">
+                    Only one difficulty tier is present in the selected pool. Add questions across Easy, Medium, and Hard for richer adaptation.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {needsMCQ && (

@@ -17,6 +17,9 @@ public class ExamDto {
         private List<Long> mcqQuestionIds; private List<Long> codingQuestionIds;
         private List<Long> sqlQuestionIds; private List<Long> webDevQuestionIds;
         private int randomizeMcqCount; private int randomizeCodingCount;
+        private boolean adaptiveEnabled = false;
+        private Integer adaptiveTargetCount;
+        private String adaptiveConfigJson;
         // true = go straight to PENDING_APPROVAL on create/update; false = save as DRAFT
         private boolean submitForApproval;
 
@@ -45,6 +48,9 @@ public class ExamDto {
         public List<Long> getWebDevQuestionIds() { return webDevQuestionIds; } public void setWebDevQuestionIds(List<Long> l) { this.webDevQuestionIds = l; }
         public int getRandomizeMcqCount() { return randomizeMcqCount; } public void setRandomizeMcqCount(int n) { this.randomizeMcqCount = n; }
         public int getRandomizeCodingCount() { return randomizeCodingCount; } public void setRandomizeCodingCount(int n) { this.randomizeCodingCount = n; }
+        public boolean isAdaptiveEnabled() { return adaptiveEnabled; } public void setAdaptiveEnabled(boolean b) { this.adaptiveEnabled = b; }
+        public Integer getAdaptiveTargetCount() { return adaptiveTargetCount; } public void setAdaptiveTargetCount(Integer n) { this.adaptiveTargetCount = n; }
+        public String getAdaptiveConfigJson() { return adaptiveConfigJson; } public void setAdaptiveConfigJson(String s) { this.adaptiveConfigJson = s; }
         public boolean isSubmitForApproval() { return submitForApproval; } public void setSubmitForApproval(boolean b) { this.submitForApproval = b; }
     }
 
@@ -59,6 +65,9 @@ public class ExamDto {
         private LocalDateTime startTime; private LocalDateTime endTime; private String status;
         private boolean showResult; private boolean showCertificate; private boolean isFinalExam;
         private boolean randomizeQ; private boolean randomizeOpts;
+        private boolean adaptiveEnabled;
+        private Integer adaptiveTargetCount;
+        private String adaptiveConfigJson;
         private boolean webcamEnabled; private int maxTabSwitches; private boolean lateJoinCapEnabled;
         private boolean negativeMarking; private double negativeMarkPercent; private double passingMarks;
         private LocalDateTime scheduledAt; private LocalDateTime publishedAt; private LocalDateTime completedAt; private LocalDateTime archivedAt;
@@ -85,6 +94,9 @@ public class ExamDto {
             public Builder isFinalExam(boolean b) { r.isFinalExam = b; return this; }
             public Builder randomizeQ(boolean b) { r.randomizeQ = b; return this; }
             public Builder randomizeOpts(boolean b) { r.randomizeOpts = b; return this; }
+            public Builder adaptiveEnabled(boolean b) { r.adaptiveEnabled = b; return this; }
+            public Builder adaptiveTargetCount(Integer n) { r.adaptiveTargetCount = n; return this; }
+            public Builder adaptiveConfigJson(String s) { r.adaptiveConfigJson = s; return this; }
             public Builder webcamEnabled(boolean b) { r.webcamEnabled = b; return this; }
             public Builder maxTabSwitches(int n) { r.maxTabSwitches = n; return this; }
             public Builder lateJoinCapEnabled(boolean b) { r.lateJoinCapEnabled = b; return this; }
@@ -116,6 +128,9 @@ public class ExamDto {
         public String getStatus() { return status; } public boolean isShowResult() { return showResult; }
         public boolean isShowCertificate() { return showCertificate; } public boolean isFinalExam() { return isFinalExam; }
         public boolean isRandomizeQ() { return randomizeQ; } public boolean isRandomizeOpts() { return randomizeOpts; }
+        public boolean isAdaptiveEnabled() { return adaptiveEnabled; }
+        public Integer getAdaptiveTargetCount() { return adaptiveTargetCount; }
+        public String getAdaptiveConfigJson() { return adaptiveConfigJson; }
         public boolean isWebcamEnabled() { return webcamEnabled; } public int getMaxTabSwitches() { return maxTabSwitches; }
         public boolean isLateJoinCapEnabled() { return lateJoinCapEnabled; }
         public boolean isNegativeMarking() { return negativeMarking; } public void setNegativeMarking(boolean b) { this.negativeMarking = b; }

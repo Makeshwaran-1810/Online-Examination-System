@@ -679,3 +679,99 @@ CREATE TABLE plagiarism_comparisons (
     CONSTRAINT chk_pc_diff_stu    CHECK (student_a_id <> student_b_id),
     CONSTRAINT chk_pc_sim_bounds  CHECK (avg_similarity >= 0.0 AND avg_similarity <= 100.0 AND max_similarity >= 0.0 AND max_similarity <= 100.0 AND min_similarity >= 0.0 AND min_similarity <= 100.0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Phase 4: Hybrid Adaptive Assessment Engine (additive-only schema foundation)
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE exams
+    ADD COLUMN adaptive_enabled       BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN adaptive_target_count  INT     NULL,
+    ADD COLUMN adaptive_config_json   TEXT    NULL;
+
+CREATE TABLE adaptive_sessions (
+    id                          BIGINT      NOT NULL AUTO_INCREMENT,
+    exam_id                     BIGINT      NOT NULL,
+    attempt_id                  BIGINT      NOT NULL,
+    student_id                  BIGINT      NOT NULL,
+    status                      ENUM('IN_PROGRESS','COMPLETED','AUTO_SUBMITTED','TIME_EXPIRED','LOCKED') NOT NULL DEFAULT 'IN_PROGRESS',
+    current_question_id         BIGINT      NULL,
+    current_question_served_at  TIMESTAMP   NULL,
+    current_theta               DOUBLE      NOT NULL DEFAULT 0.0,
+    current_theta_se            DOUBLE      NOT NULL DEFAULT 1.0,
+    topic_theta_json            TEXT        NULL,
+    model_type                  ENUM('IRT_ONLINE','LOGISTIC_REGRESSION') NOT NULL DEFAULT 'IRT_ONLINE',
+    questions_served            INT         NOT NULL DEFAULT 0,
+    target_count                INT         NOT NULL,
+    started_at                  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at                TIMESTAMP   NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_as_attempt (attempt_id),
+    KEY idx_as_exam_status (exam_id, status),
+    KEY idx_as_student_started (student_id, started_at),
+    KEY idx_as_exam_student (exam_id, student_id),
+    CONSTRAINT fk_as_exam             FOREIGN KEY (exam_id)             REFERENCES exams(id)         ON DELETE CASCADE  ON UPDATE CASCADE,
+    CONSTRAINT fk_as_attempt          FOREIGN KEY (attempt_id)          REFERENCES exam_attempts(id) ON DELETE CASCADE  ON UPDATE CASCADE,
+    CONSTRAINT fk_as_student          FOREIGN KEY (student_id)          REFERENCES users(id)         ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_as_current_question FOREIGN KEY (current_question_id) REFERENCES questions(id)     ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT chk_as_counts          CHECK (questions_served >= 0 AND target_count > 0),
+    CONSTRAINT chk_as_theta_se        CHECK (current_theta_se >= 0.0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE adaptive_responses (
+    id                     BIGINT       NOT NULL AUTO_INCREMENT,
+    session_id             BIGINT       NOT NULL,
+    question_id            BIGINT       NOT NULL,
+    sequence_number        INT          NOT NULL,
+    selected_option_index  INT          NULL,
+    is_correct             BOOLEAN      NULL,
+    score_ratio            DOUBLE       NULL,
+    marks_earned           DOUBLE       NULL,
+    max_marks              DOUBLE       NOT NULL,
+    response_time_seconds  INT          NULL,
+    theta_before           DOUBLE       NOT NULL,
+    theta_after            DOUBLE       NULL,
+    predicted_p_correct    DOUBLE       NULL,
+    item_difficulty        VARCHAR(16)  NULL,
+    item_b                 DOUBLE       NULL,
+    topic                  VARCHAR(120) NULL,
+    selection_reason       VARCHAR(255) NULL,
+    served_at              TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    answered_at            TIMESTAMP    NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_ar_session_question (session_id, question_id),
+    UNIQUE KEY uq_ar_session_sequence (session_id, sequence_number),
+    KEY idx_ar_session_seq (session_id, sequence_number),
+    KEY idx_ar_question (question_id),
+    KEY idx_ar_topic_diff (topic, item_difficulty),
+    CONSTRAINT fk_ar_session  FOREIGN KEY (session_id)  REFERENCES adaptive_sessions(id) ON DELETE CASCADE  ON UPDATE CASCADE,
+    CONSTRAINT fk_ar_question FOREIGN KEY (question_id) REFERENCES questions(id)         ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_ar_seq     CHECK (sequence_number > 0),
+    CONSTRAINT chk_ar_prob    CHECK (predicted_p_correct IS NULL OR (predicted_p_correct >= 0.0 AND predicted_p_correct <= 1.0)),
+    CONSTRAINT chk_ar_ratio   CHECK (score_ratio IS NULL OR (score_ratio >= 0.0 AND score_ratio <= 1.0)),
+    CONSTRAINT chk_ar_time    CHECK (response_time_seconds IS NULL OR response_time_seconds >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE adaptive_model_snapshots (
+    id                      BIGINT      NOT NULL AUTO_INCREMENT,
+    model_type              ENUM('IRT_ONLINE','LOGISTIC_REGRESSION') NOT NULL,
+    version                 INT         NOT NULL,
+    feature_schema_version  VARCHAR(32) NOT NULL,
+    weights_json            TEXT        NOT NULL,
+    training_rows           INT         NOT NULL,
+    distinct_students       INT         NOT NULL,
+    distinct_questions      INT         NOT NULL,
+    val_log_loss            DOUBLE      NULL,
+    val_brier               DOUBLE      NULL,
+    val_auc                 DOUBLE      NULL,
+    is_active               BOOLEAN     NOT NULL DEFAULT FALSE,
+    trained_at              TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    trained_by              BIGINT      NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_ams_type_version (model_type, version),
+    KEY idx_ams_active (model_type, is_active),
+    KEY idx_ams_trained_at (trained_at),
+    CONSTRAINT fk_ams_trained_by FOREIGN KEY (trained_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT chk_ams_counts    CHECK (training_rows >= 0 AND distinct_students >= 0 AND distinct_questions >= 0),
+    CONSTRAINT chk_ams_auc       CHECK (val_auc IS NULL OR (val_auc >= 0.0 AND val_auc <= 1.0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

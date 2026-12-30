@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { logout as authLogout } from '../../services/authService';
+import { clearActiveAdaptiveSessionRef } from '../../services/adaptiveService';
 import { checkAccess } from '../../utils/helpers';
 import { LogoMark } from '../Logo/Logo';
 
@@ -37,7 +38,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const superAdminNav: NavSection[] = [
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'examapprovals', ico: 'ti-clipboard-check', lbl: 'Exam approvals', badge: pendingApprovals > 0 ? pendingApprovals : null }, { id: 'exammanagement', ico: 'ti-clipboard-list', lbl: 'Exam management' }] },
     { sec: 'People', items: [{ id: 'faculty', ico: 'ti-user-star', lbl: 'Faculty' }, { id: 'students', ico: 'ti-users', lbl: 'Students' }] },
-    { sec: 'Assessments', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question bank' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'performancereports', ico: 'ti-report-analytics', lbl: 'Performance Reports' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }, { id: 'certificates', ico: 'ti-certificate', lbl: 'Certificates' }] },
+    { sec: 'Assessments', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question bank' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'performancereports', ico: 'ti-report-analytics', lbl: 'Performance Reports' }, { id: 'adaptive', ico: 'ti-adjustments-horizontal', lbl: 'Adaptive Engine' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }, { id: 'certificates', ico: 'ti-certificate', lbl: 'Certificates' }] },
     { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live monitor', liveBadge: liveCount > 0 }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My profile' }] },
   ];
@@ -45,7 +46,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }] },
     { sec: 'Assessments', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question bank' }, { id: 'exams', ico: 'ti-clipboard-list', lbl: 'Exam config' }, { id: 'peerapprovals', ico: 'ti-clipboard-check', lbl: 'Approval center', badge: facultyDraftCount || null }] },
     { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live monitor', liveBadge: liveCount > 0 }] },
-    { sec: 'Academic', items: [{ id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'performancereports', ico: 'ti-report-analytics', lbl: 'Performance Reports' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }] },
+    { sec: 'Academic', items: [{ id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'skillgaps', ico: 'ti-target', lbl: 'Skill gaps' }, { id: 'performancereports', ico: 'ti-report-analytics', lbl: 'Performance Reports' }, { id: 'adaptive', ico: 'ti-adjustments-horizontal', lbl: 'Adaptive Engine' }, { id: 'plagiarism', ico: 'ti-copy-check', lbl: 'Plagiarism' }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My profile' }] },
   ];
   const studentNav: NavSection[] = [
@@ -148,6 +149,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             aria-label="Sign out"
             className="w-full text-left flex items-center gap-2.5 px-2.5 py-2 rounded-md cursor-pointer transition-colors duration-150 hover:bg-surface-2 border-0 bg-transparent"
             onClick={async () => {
+              clearActiveAdaptiveSessionRef();
               await authLogout();
               dispatch({ type: 'LOGOUT' });
             }}

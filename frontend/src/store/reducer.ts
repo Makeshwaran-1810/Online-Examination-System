@@ -2,6 +2,7 @@ import { gradeFor, scoreCalc } from '../utils/helpers';
 import { MAX_TABS } from '../utils/antiCheat';
 import type {
   User, Exam, Question, MCQQuestion, ExamMode, ExamStatus, FaceViolations, ExamResultSummary, ResultAnalysis, ExamFormState,
+  AdaptiveStudentStateResponse,
 } from '../types';
 
 // ── App state shape ─────────────────────────────────────────────────────────
@@ -53,7 +54,7 @@ export interface LegacyExamRecord {
 }
 
 export interface AppState {
-  screen: 'auth' | 'app' | 'exam';
+  screen: 'auth' | 'app' | 'exam' | 'adaptive-exam';
   role: 'student' | 'faculty' | 'superadmin';
   userName: string;
   userEmail: string;
@@ -87,6 +88,8 @@ export interface AppState {
 
   activeExam: Exam | null;
   examPhase: string;
+  activeAdaptiveSessionId: number | null;
+  activeAdaptiveState: AdaptiveStudentStateResponse | null;
 
   mcqAnswers: Record<string, number>;
   reviews: string[];
@@ -144,6 +147,7 @@ export const INIT_STATE: AppState = {
   modal: null, deleteExamId: null, examForm: null, bulkExamId: null, editExamId: null,
   rejectExamId: null,
   activeExam: null, examPhase: 'instructions',
+  activeAdaptiveSessionId: null, activeAdaptiveState: null,
   mcqAnswers: {}, reviews: [], mcqCur: 0,
   codeState: {}, sqlAnswers: {}, sqlSubmitted: {}, sqlResults: {},
   webCode: {}, webTab: 'html', cIdx: 0, sIdx: 0, wIdx: 0, codeLang: 'python',

@@ -19,6 +19,7 @@ import java.util.Map;
 @Service
 public class GradingService {
     private static final Logger log = LoggerFactory.getLogger(GradingService.class);
+    public static final double PASS_PERCENTAGE = 60.0;
     private final QuestionRepository questionRepository;
     private final QuestionOptionRepository questionOptionRepository;
     private final ObjectMapper objectMapper;
@@ -40,6 +41,44 @@ public class GradingService {
         public Map<String, Object> executionDetails;
     }
 
+    public record McqQuestionGrade(boolean correct, int marksEarned, int maxMarks, Integer originalSelectedIndex) {}
+
+    /**
+     * Authoritative single-MCQ grader shared with adaptive exams. Reuses the
+     * exact option ordering and ShuffleUtil un-shuffling rules used by
+     * {@link #gradeMcq}.
+     */
+    public McqQuestionGrade gradeSingleMcq(Exam exam, Question question, Long studentId, Integer displayedOptionIndex) {
+        if (question == null || question.getId() == null) {
+            throw new IllegalArgumentException("Question must not be null");
+        }
+        List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderById(question.getId());
+        if (options.isEmpty()) {
+            throw new IllegalStateException("MCQ question " + question.getId() + " has no configured options");
+        }
+        int maxMarks = question.getMarks();
+        if (displayedOptionIndex == null) {
+            return new McqQuestionGrade(false, 0, maxMarks, null);
+        }
+        int originalIdx = displayedOptionIndex;
+        if (exam != null && exam.isRandomizeOpts() && studentId != null) {
+            originalIdx = ShuffleUtil.toOriginalIndex(studentId, question.getId(), options.size(), displayedOptionIndex);
+        }
+        if (originalIdx < 0 || originalIdx >= options.size()) {
+            throw new IllegalArgumentException("Selected option index is out of range");
+        }
+        boolean correct = options.get(originalIdx).isCorrect();
+        return new McqQuestionGrade(correct, correct ? maxMarks : 0, maxMarks, originalIdx);
+    }
+
+    public boolean isPassed(double percentage) {
+        return percentage >= PASS_PERCENTAGE;
+    }
+
+    public String calculateGrade(double pct) {
+        return calcGrade(pct);
+    }
+
     public GradingResult grade(Exam exam, ExamDto.SubmitRequest submission, Long studentId) {
         List<Long> mcqIds = ShuffleUtil.resolveShownIds(studentId, parseIds(exam.getMcqQuestionIds()), exam.getRandomizeMcqCount());
         List<Long> codingIds = ShuffleUtil.resolveShownIds(studentId, parseIds(exam.getCodingQuestionIds()), exam.getRandomizeCodingCount());
@@ -54,7 +93,7 @@ public class GradingService {
         result.maxScore    = sumMarks(mcqIds) + sumMarks(codingIds)
                 + sumMarks(parseIds(exam.getSqlQuestionIds())) + sumMarks(parseIds(exam.getWebDevQuestionIds()));
         result.percentage  = result.maxScore > 0 ? Math.round(result.totalScore * 1000.0 / result.maxScore) / 10.0 : 0.0;
-        result.passed      = result.percentage >= 60.0;
+        result.passed      = isPassed(result.percentage);
         result.grade       = calcGrade(result.percentage);
         return result;
     }

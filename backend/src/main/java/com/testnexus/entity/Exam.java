@@ -61,6 +61,15 @@ public class Exam {
     private int randomizeMcqCount;
     private int randomizeCodingCount;
 
+    @Column(name = "adaptive_enabled", nullable = false)
+    private boolean adaptiveEnabled = false;
+
+    @Column(name = "adaptive_target_count")
+    private Integer adaptiveTargetCount;
+
+    @Column(name = "adaptive_config_json", columnDefinition = "TEXT")
+    private String adaptiveConfigJson;
+
     @OneToMany(mappedBy = "exam", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ExamSection> sections = new ArrayList<>();
 
@@ -111,6 +120,9 @@ public class Exam {
         public Builder webDevQuestionIds(String s) { e.webDevQuestionIds = s; return this; }
         public Builder randomizeMcqCount(int n) { e.randomizeMcqCount = n; return this; }
         public Builder randomizeCodingCount(int n) { e.randomizeCodingCount = n; return this; }
+        public Builder adaptiveEnabled(boolean b) { e.adaptiveEnabled = b; return this; }
+        public Builder adaptiveTargetCount(Integer n) { e.adaptiveTargetCount = n; return this; }
+        public Builder adaptiveConfigJson(String s) { e.adaptiveConfigJson = s; return this; }
         public Builder createdBy(User u) { e.createdBy = u; return this; }
         public Builder reviewedBy(User u) { e.reviewedBy = u; return this; }
         public Builder approvedAt(LocalDateTime t) { e.approvedAt = t; return this; }
@@ -177,6 +189,12 @@ public class Exam {
     public void setRandomizeMcqCount(int n) { this.randomizeMcqCount = n; }
     public int getRandomizeCodingCount() { return randomizeCodingCount; }
     public void setRandomizeCodingCount(int n) { this.randomizeCodingCount = n; }
+    public boolean isAdaptiveEnabled() { return adaptiveEnabled; }
+    public void setAdaptiveEnabled(boolean adaptiveEnabled) { this.adaptiveEnabled = adaptiveEnabled; }
+    public Integer getAdaptiveTargetCount() { return adaptiveTargetCount; }
+    public void setAdaptiveTargetCount(Integer adaptiveTargetCount) { this.adaptiveTargetCount = adaptiveTargetCount; }
+    public String getAdaptiveConfigJson() { return adaptiveConfigJson; }
+    public void setAdaptiveConfigJson(String adaptiveConfigJson) { this.adaptiveConfigJson = adaptiveConfigJson; }
     public List<ExamSection> getSections() { return sections; }
     public User getCreatedBy() { return createdBy; }
     public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }

@@ -63,6 +63,9 @@ export interface ExamDto {
   cloneSourceExamId?: string | null;
   randomizeMcqCount?: number;
   randomizeCodingCount?: number;
+  adaptiveEnabled?: boolean;
+  adaptiveTargetCount?: number | null;
+  adaptiveConfigJson?: string | null;
   mcqQ?: QuestionDto[];
   codingP?: QuestionDto[];
   sqlP?: QuestionDto[];

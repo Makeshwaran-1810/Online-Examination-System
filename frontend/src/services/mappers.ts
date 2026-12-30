@@ -89,6 +89,9 @@ export function mapExamFromBackend(dto: ExamDto): Exam {
     scheduledAt: dto.scheduledAt, publishedAt: dto.publishedAt, completedAt: dto.completedAt, archivedAt: dto.archivedAt,
     cloneSourceExamId: dto.cloneSourceExamId,
     randomizeMcqCount: dto.randomizeMcqCount, randomizeCodingCount: dto.randomizeCodingCount,
+    adaptiveEnabled: !!dto.adaptiveEnabled,
+    adaptiveTargetCount: dto.adaptiveTargetCount ?? null,
+    adaptiveConfigJson: dto.adaptiveConfigJson ?? null,
     mcqQ: (dto.mcqQ || []).map(mapQuestionFromBackend) as MCQQuestion[],
     codingP: (dto.codingP || []).map(mapQuestionFromBackend) as CodingQuestion[],
     sqlP: (dto.sqlP || []).map(mapQuestionFromBackend) as SqlQuestion[],
@@ -113,6 +116,9 @@ export function mapExamToBackend(exam: Partial<Exam>, options: { submitForApprov
     mcqQuestionIds: (exam.mcqQ || []).map(q => q.id), codingQuestionIds: (exam.codingP || []).map(q => q.id),
     sqlQuestionIds: (exam.sqlP || []).map(q => q.id), webDevQuestionIds: (exam.webP || []).map(q => q.id),
     randomizeMcqCount: exam.randomizeMcqCount || 0, randomizeCodingCount: exam.randomizeCodingCount || 0,
+    adaptiveEnabled: !!exam.adaptiveEnabled,
+    adaptiveTargetCount: exam.adaptiveEnabled ? (exam.adaptiveTargetCount ?? null) : null,
+    adaptiveConfigJson: exam.adaptiveEnabled ? (exam.adaptiveConfigJson ?? null) : null,
     submitForApproval,
   };
 }

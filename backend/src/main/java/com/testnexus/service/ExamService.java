@@ -75,6 +75,9 @@ public class ExamService {
                 .mcqQuestionIds(toJson(req.getMcqQuestionIds())).codingQuestionIds(toJson(req.getCodingQuestionIds()))
                 .sqlQuestionIds(toJson(req.getSqlQuestionIds())).webDevQuestionIds(toJson(req.getWebDevQuestionIds()))
                 .randomizeMcqCount(req.getRandomizeMcqCount()).randomizeCodingCount(req.getRandomizeCodingCount())
+                .adaptiveEnabled(req.isAdaptiveEnabled())
+                .adaptiveTargetCount(req.getAdaptiveTargetCount())
+                .adaptiveConfigJson(req.getAdaptiveConfigJson())
                 .status(status).createdBy(author).build();
         Exam saved = examRepository.save(exam);
         auditLogService.log(author, "CREATE", "Exam", saved.getId(), null, saved.getTitle() + " (" + status + ")");
@@ -97,6 +100,9 @@ public class ExamService {
         exam.setMcqQuestionIds(toJson(req.getMcqQuestionIds())); exam.setCodingQuestionIds(toJson(req.getCodingQuestionIds()));
         exam.setSqlQuestionIds(toJson(req.getSqlQuestionIds())); exam.setWebDevQuestionIds(toJson(req.getWebDevQuestionIds()));
         exam.setRandomizeMcqCount(req.getRandomizeMcqCount()); exam.setRandomizeCodingCount(req.getRandomizeCodingCount());
+        exam.setAdaptiveEnabled(req.isAdaptiveEnabled());
+        exam.setAdaptiveTargetCount(req.getAdaptiveTargetCount());
+        exam.setAdaptiveConfigJson(req.getAdaptiveConfigJson());
         if (exam.getStatus() == ExamStatus.REJECTED) {
             exam.setReviewedBy(null);
             exam.setApprovedAt(null);
@@ -255,6 +261,7 @@ public class ExamService {
     public ExamDto.StartResponse startAttempt(Long examId, User student) {
         LocalDateTime now = LocalDateTime.now();
         Exam exam = findOrThrow(examId);
+        if (exam.isAdaptiveEnabled()) throw new IllegalStateException("This exam uses adaptive mode. Use /api/adaptive/exam/" + examId + "/start");
         if (exam.getStatus() != ExamStatus.PUBLISHED) throw new IllegalStateException("This exam is not currently active");
         if (exam.getStartTime() == null || exam.getEndTime() == null || now.isBefore(exam.getStartTime()) || now.isAfter(exam.getEndTime())) {
             throw new IllegalStateException("This exam is not currently active");
@@ -281,6 +288,7 @@ public class ExamService {
     @Transactional
     public ExamResult submit(Long examId, User student, ExamDto.SubmitRequest req) {
         Exam exam = findOrThrow(examId);
+        if (exam.isAdaptiveEnabled()) throw new IllegalStateException("Adaptive exams must be completed through /api/adaptive endpoints");
         if (examResultRepository.existsByExamIdAndStudentId(examId, student.getId()))
             throw new IllegalArgumentException("You have already submitted this exam");
         LocalDateTime now = LocalDateTime.now();
@@ -349,11 +357,12 @@ public class ExamService {
     }
 
     private ExamDto.Response toResponse(Exam exam, Long studentIdOrNull, boolean forStudent) {
-        List<QuestionDto.Response> mcqQ    = loadQuestions(exam, exam.getMcqQuestionIds(), forStudent, exam.getRandomizeMcqCount(), studentIdOrNull);
-        List<QuestionDto.Response> codingP = loadQuestions(exam, exam.getCodingQuestionIds(), forStudent, exam.getRandomizeCodingCount(), studentIdOrNull);
-        List<QuestionDto.Response> sqlP    = loadQuestions(exam, exam.getSqlQuestionIds(), forStudent, 0, studentIdOrNull);
-        List<QuestionDto.Response> webP    = loadQuestions(exam, exam.getWebDevQuestionIds(), forStudent, 0, studentIdOrNull);
-        if (forStudent) {
+        boolean hidePoolForStudent = forStudent && exam.isAdaptiveEnabled();
+        List<QuestionDto.Response> mcqQ    = hidePoolForStudent ? List.of() : loadQuestions(exam, exam.getMcqQuestionIds(), forStudent, exam.getRandomizeMcqCount(), studentIdOrNull);
+        List<QuestionDto.Response> codingP = hidePoolForStudent ? List.of() : loadQuestions(exam, exam.getCodingQuestionIds(), forStudent, exam.getRandomizeCodingCount(), studentIdOrNull);
+        List<QuestionDto.Response> sqlP    = hidePoolForStudent ? List.of() : loadQuestions(exam, exam.getSqlQuestionIds(), forStudent, 0, studentIdOrNull);
+        List<QuestionDto.Response> webP    = hidePoolForStudent ? List.of() : loadQuestions(exam, exam.getWebDevQuestionIds(), forStudent, 0, studentIdOrNull);
+        if (forStudent && !hidePoolForStudent) {
             mcqQ = mcqQ.stream().map(questionService::stripForStudent).toList();
             codingP = codingP.stream().map(questionService::stripForStudent).toList();
             sqlP = sqlP.stream().map(questionService::stripForStudent).toList();
@@ -363,6 +372,9 @@ public class ExamService {
                 .duration(exam.getDuration()).startTime(exam.getStartTime()).endTime(exam.getEndTime())
                 .status(exam.getStatus().name()).showResult(exam.isShowResult()).showCertificate(exam.isShowCertificate()).isFinalExam(exam.isFinalExam())
                 .randomizeQ(exam.isRandomizeQ()).randomizeOpts(exam.isRandomizeOpts())
+                .adaptiveEnabled(exam.isAdaptiveEnabled())
+                .adaptiveTargetCount(exam.getAdaptiveTargetCount())
+                .adaptiveConfigJson(forStudent ? null : exam.getAdaptiveConfigJson())
                 .webcamEnabled(exam.isWebcamEnabled()).maxTabSwitches(exam.getMaxTabSwitches()).lateJoinCapEnabled(exam.isLateJoinCapEnabled())
                 .negativeMarking(exam.isNegativeMarking()).negativeMarkPercent(exam.getNegativeMarkPercent()).passingMarks(exam.getPassingMarks())
                 .scheduledAt(exam.getScheduledAt()).publishedAt(exam.getPublishedAt()).completedAt(exam.getCompletedAt()).archivedAt(exam.getArchivedAt())
